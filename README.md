@@ -30,6 +30,42 @@ does not stop renewing while that effect runs.
 
 Each EXE includes the models and assets needed for its modes. No separate Python installation is required to run it. Before opening the video, each EXE shows a camera preview: use `+`/`-` or keys `0`–`9` to choose the webcam, then press **Use this webcam** or `Enter`. Passing `--camera N` skips this screen.
 
+## macOS / Linux (source, local dev mode)
+
+This fork adds shell equivalents of the `.bat` launchers so the app runs from
+source on macOS (Apple Silicon or Intel) and Linux, in the same license-free
+local-dev mode described above. No EXE packaging or Firebase licensing is
+involved — this only covers running the Python source directly.
+
+1. Install Python 3.10+ (`python3 --version`). On macOS, `brew install python`
+   if you don't already have one.
+2. Make the scripts executable once: `chmod +x avvia_locale.sh avvia_virtual.sh avvia_obs.sh`.
+3. Run `./avvia_locale.sh` (equivalent of `AVVIA_LOCALE.bat`). It creates a
+   `.venv-local` virtualenv, installs `requirements.txt` on first run, and
+   starts the app. Pass the same flags as on Windows, e.g.
+   `./avvia_locale.sh --mode naruto` or `./avvia_locale.sh --camera 1 --fps 30`.
+4. `./avvia_virtual.sh` requires the virtual camera (equivalent of
+   `AVVIA_VIRTUAL.bat`). On macOS this needs [OBS](https://obsproject.com/)
+   30 or later (macOS 13+): open OBS once, click **Start Virtual Camera**
+   then **Stop Virtual Camera**, close OBS, then run the script.
+5. `./avvia_obs.sh` runs without the virtual camera, for capturing the
+   preview window as an OBS **Window Capture** source (equivalent of
+   `AVVIA_OBS.bat`).
+
+Camera selection, gesture controls, and all five modes (Normal, Naruto,
+Particles, Goku, Itachi) behave the same as on Windows — `vanish_cam.py`
+already opens the camera with OpenCV's default (AVFoundation on macOS,
+V4L2 on Linux) backend when not running on Windows. All pinned dependencies
+(`mediapipe`, `opencv-contrib-python`, `numpy`, `pyvirtualcam`, `pygame`)
+ship native `arm64`/`x86_64` wheels for macOS on PyPI, so no compiler or
+Xcode Command Line Tools should be required for a normal install.
+
+The Windows-only pieces (`BUILD_WINDOWS.bat`, the DPAPI-based license
+store in `license_client.py`, the packaged `.exe` licensing flow) are
+unrelated to this local-dev mode and were left untouched — they only
+apply when building and selling the Windows EXE editions, which this
+fork does not attempt.
+
 ## Getting started
 
 1. Double-click `AVVIA_LOCALE.bat`.
