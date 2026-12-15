@@ -36,6 +36,23 @@ class GokuPoseTests(unittest.TestCase):
             with self.subTest(hands=hands, faces=faces):
                 self.assertFalse(fingers_on_forehead(hands, faces, 320, 240))
 
+    def test_tolerates_real_camera_jitter_in_a_correct_pose(self):
+        """Real tracking is never pixel-perfect: slightly spread or bent
+        fingers, and a tilted head, should still register as the same
+        gesture a user actually performed. Each case here used to be
+        rejected by the original, stricter thresholds."""
+        for hands, faces in (
+            # Fingertips a little further apart than a lab-perfect pose.
+            ([gesture_hand(middle_tip=(155, 58))], [(100, 40, 100, 120)]),
+            # Middle finger slightly bent instead of perfectly straight.
+            ([gesture_hand(middle_tip=(150, 70))], [(100, 40, 100, 120)]),
+            # Fingertips sit a bit above the strict original forehead box
+            # (head tilted back slightly).
+            ([gesture_hand(index_tip=(130, 19), middle_tip=(139, 19))], [(100, 40, 100, 120)]),
+        ):
+            with self.subTest(hands=hands, faces=faces):
+                self.assertTrue(fingers_on_forehead(hands, faces, 320, 240))
+
     def test_detector_combines_face_and_hand_and_closes_both(self):
         face = SimpleNamespace(bounding_box=SimpleNamespace(
             origin_x=100, origin_y=40, width=100, height=120,
@@ -140,6 +157,19 @@ class GokuTimingTests(unittest.TestCase):
         gate.update(True, 1.1)
         gate.update(False, 1.2)
         self.assertFalse(gate.update(True, 1.3))
+        for index in range(14, 20):
+            gate.update(True, index * 0.1)
+        self.assertTrue(gate.update(True, 2.0))
+
+    def test_longer_tracking_dropout_within_grace_still_counts(self):
+        """A real camera can lose the pose for a few frames in a row
+        (motion blur, a confidence dip) without the person actually
+        breaking their hold. TRACKING_GRACE_SECONDS covers that."""
+        gate = GokuGestureGate()
+        gate.update(True, 1.0)
+        gate.update(False, 1.1)
+        gate.update(False, 1.3)  # 0.3s gap: inside the widened grace window.
+        self.assertFalse(gate.update(True, 1.35))
         for index in range(14, 20):
             gate.update(True, index * 0.1)
         self.assertTrue(gate.update(True, 2.0))

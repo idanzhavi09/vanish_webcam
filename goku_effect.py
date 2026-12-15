@@ -14,13 +14,21 @@ import numpy as np
 HOLD_SECONDS = 1.0
 TELEPORT_SECONDS = 0.25
 SNAP_SECONDS = 0.045
-TRACKING_GRACE_SECONDS = 0.25
+# Real camera tracking is noisier than a lab pose: landmark jitter and brief
+# per-frame confidence dips are normal, not a broken gesture. These
+# tolerances were loosened from the original, stricter values after reports
+# of the hold countdown resetting repeatedly on real hardware even while the
+# user kept a correct, steady pose.
+TRACKING_GRACE_SECONDS = 0.40
+_FINGER_STRAIGHT_RATIO = 0.68
+_JOINED_TIP_PALM_RATIO = 0.62
+_FINGER_ALIGNMENT_MIN = 0.62
 
 
 def _finger_straight(points: np.ndarray, joints: tuple[int, int, int, int]) -> bool:
     chain = points[list(joints)]
     length = np.linalg.norm(np.diff(chain, axis=0), axis=1).sum()
-    return length > 1e-6 and np.linalg.norm(chain[-1] - chain[0]) / length > 0.76
+    return length > 1e-6 and np.linalg.norm(chain[-1] - chain[0]) / length > _FINGER_STRAIGHT_RATIO
 
 
 def fingers_on_forehead(hands, faces, width: int, height: int) -> bool:
@@ -42,23 +50,24 @@ def fingers_on_forehead(hands, faces, width: int, height: int) -> bool:
             continue
         if _finger_straight(points, (13, 14, 15, 16)) or _finger_straight(points, (17, 18, 19, 20)):
             continue
-        if np.linalg.norm(points[8] - points[12]) > palm * 0.52:
+        if np.linalg.norm(points[8] - points[12]) > palm * _JOINED_TIP_PALM_RATIO:
             continue
         index_direction = points[8] - points[5]
         middle_direction = points[12] - points[9]
         alignment = np.dot(index_direction, middle_direction) / max(
             np.linalg.norm(index_direction) * np.linalg.norm(middle_direction), 1e-6,
         )
-        if alignment < 0.75:
+        if alignment < _FINGER_ALIGNMENT_MIN:
             continue
         for x, y, face_width, face_height in faces:
             if face_width < 30 or face_height < 30:
                 continue
             # BlazeFace's box encloses the upper face; allow a little room at
-            # the hairline and temples for either hand and camera mirroring.
+            # the hairline and temples for either hand and camera mirroring,
+            # and a bit more besides for head tilt / imprecise face boxes.
             forehead = (
-                x - 0.18 * face_width, x + 1.18 * face_width,
-                y - 0.16 * face_height, y + 0.46 * face_height,
+                x - 0.22 * face_width, x + 1.22 * face_width,
+                y - 0.18 * face_height, y + 0.52 * face_height,
             )
             tips = points[[8, 12]]
             if (np.all((tips[:, 0] >= forehead[0]) & (tips[:, 0] <= forehead[1]))
