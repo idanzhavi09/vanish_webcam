@@ -66,6 +66,24 @@ unrelated to this local-dev mode and were left untouched — they only
 apply when building and selling the Windows EXE editions, which this
 fork does not attempt.
 
+### macOS troubleshooting
+
+- `OpenCV: not authorized to capture video` / `camera failed to properly
+  initialize!`: macOS asks for camera permission the first time a process
+  opens the camera. If you don't see/accept the system prompt in time (or
+  run from an editor's integrated terminal that already denied it), grant
+  it manually: **System Settings → Privacy & Security → Camera** → enable
+  it for **Terminal** (or iTerm, whichever app you ran the script from),
+  then re-run the script.
+- `F0000 ... graph_service.h:139] Check failed: service_ Service is
+  unavailable.` crashing with a `DrishtiMetalHelper` / `TensorsToDetectionsCalculator`
+  stack trace: this is a confirmed regression in the **mediapipe 1.0.1**
+  wheel on Apple Silicon — it unconditionally tries to initialize a Metal
+  GPU helper during graph `Open()` and aborts. `requirements.txt` is
+  pinned to `mediapipe==1.0.0` to avoid it. If you already created
+  `.venv-local` before this fix landed, delete it and let the script
+  reinstall: `rm -rf .venv-local && ./avvia_locale.sh`.
+
 ## Getting started
 
 1. Double-click `AVVIA_LOCALE.bat`.
