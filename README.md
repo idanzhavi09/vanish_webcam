@@ -40,10 +40,15 @@ involved — this only covers running the Python source directly.
 1. Install Python 3.10+ (`python3 --version`). On macOS, `brew install python`
    if you don't already have one.
 2. Make the scripts executable once: `chmod +x avvia_locale.sh avvia_virtual.sh avvia_obs.sh`.
-3. Run `./avvia_locale.sh` (equivalent of `AVVIA_LOCALE.bat`). It creates a
-   `.venv-local` virtualenv, installs `requirements.txt` on first run, and
-   starts the app. Pass the same flags as on Windows, e.g.
-   `./avvia_locale.sh --mode naruto` or `./avvia_locale.sh --camera 1 --fps 30`.
+3. Run `./avvia_locale.sh` (equivalent of `AVVIA_LOCALE.bat`). It auto-detects
+   a Python 3.10+ interpreter on your PATH (macOS ships an old system
+   `python3`, often 3.9, that would otherwise silently shadow a newer
+   Homebrew one — the script actively looks for `python3.10`+ and skips it),
+   creates a `.venv-local` virtualenv with it, installs `requirements.txt` on
+   first run, and starts the app. If `.venv-local` already exists from an
+   earlier, too-old interpreter, it's detected and recreated automatically.
+   Pass the same flags as on Windows, e.g. `./avvia_locale.sh --mode naruto`
+   or `./avvia_locale.sh --camera 1 --fps 30`.
 4. `./avvia_virtual.sh` requires the virtual camera (equivalent of
    `AVVIA_VIRTUAL.bat`). On macOS this needs [OBS](https://obsproject.com/)
    30 or later (macOS 13+): open OBS once, click **Start Virtual Camera**
